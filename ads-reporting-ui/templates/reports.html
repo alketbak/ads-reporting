@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Reports</title>
+  <style>
+    body { font-family: -apple-system, Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; }
+    h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; }
+    .nav a { color: #1a73e8; text-decoration: none; font-size: 14px; margin-right: 16px; }
+    form.gen { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 16px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; font-weight: 600; color: #555; }
+    select, input[type=date] { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { padding: 9px 18px; background: #1a1a1a; color: #fff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+    .error { background: #fdecea; color: #b3261e; padding: 10px 14px; border-radius: 6px; margin-top: 14px; font-size: 14px; }
+    .report { border: 1px solid #ddd; border-radius: 8px; padding: 18px 22px; margin-top: 20px; white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+    .report h3 { margin: 0 0 10px; font-size: 15px; }
+    .hist { border-bottom: 1px solid #eee; padding: 10px 0; font-size: 14px; }
+    .hist summary { cursor: pointer; }
+    .hist .meta { color: #777; font-size: 12px; }
+    .hist pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.6; background: #fafafa; padding: 12px; border-radius: 6px; }
+    .spinner { display: none; font-size: 13px; color: #777; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="nav"><a href="{{ url_for('list_clients') }}">Clients</a><a href="{{ url_for('reports_page') }}">Reports</a></div>
+  <h1>Reports</h1>
+
+  <form class="gen" method="POST" action="{{ url_for('generate_report') }}" onsubmit="document.getElementById('sp').style.display='block'">
+    <div class="field">
+      <label>Client</label>
+      <select name="client_id" required>
+        <option value="">Select...</option>
+        {% for c in clients %}<option value="{{ c.client_id }}">{{ c.client_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field"><label>From</label><input type="date" name="start_date" required></div>
+    <div class="field"><label>To</label><input type="date" name="end_date" required></div>
+    <button type="submit">Generate report</button>
+  </form>
+  <div class="spinner" id="sp">Generating — pulling Meta data and writing the report, this takes ~20 seconds...</div>
+
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+  {% if report %}
+  <div class="report">
+    <h3>{{ report.client_name }} — {{ report.start }} to {{ report.end }}</h3>
+    {{ report.summary }}
+  </div>
+  {% endif %}
+
+  <h2>Past reports</h2>
+  {% for h in history %}
+  <details class="hist">
+    <summary>{{ h.client_name }} — {{ h.period_start }} to {{ h.period_end }}
+      <span class="meta">({{ h.period_type }}, generated {{ h.generated_at.strftime('%b %d %H:%M') }})</span>
+    </summary>
+    <pre>{{ h.summary }}</pre>
+  </details>
+  {% endfor %}
+</body>
+</html>
